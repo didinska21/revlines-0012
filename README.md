@@ -51,3 +51,20 @@ against limits of 10 s and 7 s.
   so the answer is the input's length, or one byte longer.
 - Every output line ends with exactly one LF — never CR LF, even for
   Windows-style input.
+
+## Verification
+
+Checked locally against all 16 public examples from the competition kit,
+byte for byte (`cmp`): 16/16 pass. The two largest, timed end to end
+including Node start-up on the build machine:
+
+- `p2-largest` — 10,000,000 bytes, 1,000,000 lines: ~0.54 s (limit 10 s)
+- `p3-empty-lines` — 1,000,000 lines, 999,996 empty in a row: ~0.27 s
+  (limit 7 s)
+
+Also verified byte-exact on hand-built edge cases: empty file, a single
+LF, LF LF, `a` LF LF, `a` LF `b` with and without a final LF, `a` CR LF
+`b`, a leading BOM, embedded NUL bytes, a lone CR inside a line, and
+vertical tab / form feed / U+2028 inside a line. Grader mode was
+simulated with a real `/input/<id>.in` → `/output/<id>.out` run,
+including the empty file still producing its (empty) answer file.
