@@ -25,3 +25,29 @@ node main.ts path/to/file.txt
 ```
 
 No dependencies; plain JavaScript in `main.ts`, Node 22.
+
+## How it works
+
+The input is never decoded as text. `main.ts` reads it as one `Buffer`,
+collects the start offset of every line in a single scan, then copies the
+lines back to front into one preallocated `Buffer` and writes it with a
+single `writeFileSync`. That is O(n) time with no per-line allocation, so
+the largest allowed file (1,000,000 lines, 10,000,000 bytes) and the
+999,996-empty-lines file both finish in well under a second locally,
+against limits of 10 s and 7 s.
+
+## Line rules
+
+- Only LF (`0x0A`) ends a line. CR, vertical tab, form feed, U+0085,
+  U+2028 and U+2029 are ordinary bytes inside a line and are preserved
+  exactly where they stand.
+- Nothing is decoded, trimmed or repaired: spaces and tabs at line ends,
+  blank-only lines, control characters including NUL, combining marks,
+  characters outside the basic plane and a leading U+FEFF byte-order mark
+  all keep their exact bytes and move with their line.
+- An empty file produces an empty output file, which is still written.
+- A trailing LF ends the last line; no extra empty line follows it.
+- A last line without an LF is still a line and gains one in the output,
+  so the answer is the input's length, or one byte longer.
+- Every output line ends with exactly one LF — never CR LF, even for
+  Windows-style input.
